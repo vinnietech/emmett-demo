@@ -46,6 +46,9 @@ model TaxiBooking {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // CQRS read model: stream revision (number of events applied), set by the inline projection.
+  version Int @default(0)
+
   @@index([startLocationId])
   @@index([destinationId])
   @@map("taxi_booking")

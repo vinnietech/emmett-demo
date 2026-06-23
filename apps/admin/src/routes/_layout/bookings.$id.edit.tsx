@@ -3,12 +3,12 @@ import { createFileRoute, useNavigate, useParams } from '@tanstack/react-router'
 import { BookingForm } from '@/components/booking-form'
 import { orpc } from '@/lib/orpc'
 
-export const Route = createFileRoute('/_layout/bookings/$id')({
+export const Route = createFileRoute('/_layout/bookings/$id/edit')({
   component: EditBooking,
 })
 
 function EditBooking() {
-  const { id } = useParams({ from: '/_layout/bookings/$id' })
+  const { id } = useParams({ from: '/_layout/bookings/$id/edit' })
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -19,7 +19,11 @@ function EditBooking() {
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: orpc.bookings.list.key() })
         await queryClient.invalidateQueries({ queryKey: orpc.bookings.get.key({ input: { id } }) })
-        navigate({ to: '/bookings' })
+        await queryClient.invalidateQueries({
+          queryKey: orpc.bookings.history.key({ input: { id } }),
+        })
+        // Back to the detail page so the new event shows up in the history.
+        navigate({ to: '/bookings/$id', params: { id } })
       },
     }),
   )

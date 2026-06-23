@@ -89,6 +89,13 @@ function BookingsList() {
                       size="sm"
                       render={<Link to="/bookings/$id" params={{ id: b.id }} />}
                     >
+                      View
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      render={<Link to="/bookings/$id/edit" params={{ id: b.id }} />}
+                    >
                       Edit
                     </Button>
                     <Button

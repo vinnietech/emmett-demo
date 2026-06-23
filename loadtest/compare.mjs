@@ -26,7 +26,10 @@ const extract = (d) => ({
 })
 
 const table = {}
-const cols = files.map((f) => ({ name: basename(f), data: extract(JSON.parse(readFileSync(f, 'utf8'))) }))
+const cols = files.map((f) => ({
+  name: basename(f),
+  data: extract(JSON.parse(readFileSync(f, 'utf8'))),
+}))
 for (const key of Object.keys(cols[0].data)) {
   table[key] = {}
   for (const c of cols) table[key][c.name] = c.data[key]

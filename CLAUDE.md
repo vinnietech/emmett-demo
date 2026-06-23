@@ -5,9 +5,10 @@
 **watertaxi bookings** in Rotterdam. The architecture and tech stack are lifted from the **Ludus**
 monorepo (`../Ludus`), trimmed to **two apps** and **no authentication**.
 
-> **Emmett is not wired in yet.** The booking write path is currently plain Prisma CRUD. It is
-> deliberately structured so it can later be replaced by Emmett command handlers + projections
-> without touching the admin UI or the API surface.
+> **Branch note:** on `master` the booking write path is plain Prisma CRUD. On the **`cqrs`
+> branch** (this one) it is event-sourced with **Emmett** — see "CQRS / event sourcing" below. The
+> two branches share an identical API surface and admin UI, so the k6 load test runs unchanged
+> against either; that's the basis for the CRUD-vs-CQRS benchmark.
 
 ## Apps
 
@@ -66,7 +67,7 @@ cqrs-demo/
 | Validation | Zod v4 (at oRPC procedure boundaries) |
 | Admin web interface | TanStack Start (Vite, React 19, Tailwind v4) |
 | UI components | shadcn/ui on `@base-ui/react` (style `base-nova`) |
-| Event sourcing / CQRS | Emmett — **TODO, added later** |
+| Event sourcing / CQRS | Emmett (`@event-driven-io/emmett` + `-postgresql`) — on the `cqrs` branch |
 | Language | TypeScript (strict) |
 | Auth | none (demo) |
 | Lint / format | Biome |
@@ -144,10 +145,35 @@ bun --filter @cqrs-demo/admin generate-routes  # regenerate routeTree.gen.ts (us
 - Lint/format with **Biome** — one config at the repo root (`biome.json`). Generated files
   (`*.gen.ts`, `generated/`, `components/ui`, `*.css`) are ignored.
 
-## TODO — adding Emmett
+## CQRS / event sourcing (`cqrs` branch)
 
-- Introduce an event store (Emmett's PostgreSQL event store) alongside Prisma.
-- Replace `bookings.create` / `bookings.update` handlers with Emmett command handlers that append
-  events; build a read-model projection that the `bookings.list` / `bookings.get` queries read from
-  (the current Prisma tables can serve as the read model).
-- Keep the oRPC procedure signatures stable so the admin UI is unaffected.
+The `cqrs` branch event-sources the booking **write** side with Emmett while keeping **reads** as
+plain flat-table queries.
+
+- **Write model** — `apps/api/src/domain/booking/`: events (`TaxiBookingCreated/Updated/Deleted`,
+  carrying every field), `evolve`/`initialState` (`booking.ts`), and `decide` rules (`commands.ts`).
+  One stream per booking: `taxi_booking:{id}`. The id is generated in the create handler (it's the
+  stream id), not by Prisma.
+- **Event store** — `apps/api/src/lib/eventStore.ts`: `getPostgreSQLEventStore(DATABASE_URL, …)`
+  with the booking projection registered **inline**. Emmett owns its own `pg` pool and its
+  `emt_*` tables (created via `eventStore.schema.migrate()` on API boot). Separate pool from
+  Prisma's `adapter-pg`, same `cqrs_demo` database.
+- **Read model** — the existing `taxi_booking` table. An **inline raw-SQL projection**
+  (`domain/booking/projection.ts`) upserts it in the *same transaction* as the event append, so
+  reads are **read-your-writes consistent** (no lag). `bookings.list` / `bookings.get` are
+  unchanged Prisma queries; a `version` column tracks the stream revision.
+- **Write procedures** (`router/index.ts`) dispatch commands via `CommandHandler` (with
+  optimistic-concurrency retry); `IllegalStateError` maps to oRPC `CONFLICT` / `NOT_FOUND`.
+  Procedure input/output is identical to `master`, so the admin UI and load test are unaffected.
+
+> **pg type-parser gotcha:** Emmett/dumbo installs a global `pg` int8 parser (→ BigInt) for stream
+> positions. That trips Prisma's `.count()` (COUNT(*) is int8) with `P2023`. `bookings.list`
+> therefore counts via a raw `SELECT COUNT(*)::int`. Watch for this if you add other bigint
+> aggregates on the Prisma side.
+
+**Reset/seed** (`db:reset`, `seed:bookings`) dispatch `Created` commands so every baseline booking
+has a real event stream (required for later updates) and a projected read row.
+
+**Possible next experiment:** an **async** projection variant (eventual consistency) plus a
+consistency-lag metric in the load test — not implemented here because the inline projection gives
+strong consistency by design.

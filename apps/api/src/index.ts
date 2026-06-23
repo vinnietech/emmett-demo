@@ -4,7 +4,11 @@ import { onError } from '@orpc/server'
 import { RPCHandler } from '@orpc/server/fetch'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { migrateEventStore } from './lib/eventStore'
 import { router } from './router'
+
+// Ensure the Emmett event-store tables exist before serving.
+await migrateEventStore()
 
 const trustedOrigins = (process.env.TRUSTED_ORIGINS ?? 'http://localhost:3000').split(',')
 

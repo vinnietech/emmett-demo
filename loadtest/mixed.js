@@ -1,7 +1,7 @@
+import { textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js'
 import { check, sleep } from 'k6'
 import http from 'k6/http'
 import { Counter, Rate, Trend } from 'k6/metrics'
-import { textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js'
 
 // Mixed CRUD load test for the cqrs-demo API (oRPC over HTTP).
 // Workload: ~70% reads (list/get), ~20% creates, ~10% updates.
