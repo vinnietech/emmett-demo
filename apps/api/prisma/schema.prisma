@@ -1,0 +1,52 @@
+// Prisma 7 schema. The new `prisma-client` generator emits a TypeScript client
+// to an explicit output path and uses driver adapters (no native engine binary).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7: the connection URL lives in prisma.config.ts (for Migrate) and is
+  // passed to PrismaClient via the driver adapter (see src/lib/prisma.ts).
+}
+
+// A jetty/stop in the Rotterdam watertaxi network. Seeded from prisma/cities.ts.
+// Ids are explicit (not autoincrement) to match the source data.
+model City {
+  id          Int    @id
+  name        String
+  jettyNumber Int
+  zone        String // "east" | "centre" | "west"
+  latitude    Float
+  longitude   Float
+
+  startBookings TaxiBooking[] @relation("StartLocation")
+  destBookings  TaxiBooking[] @relation("Destination")
+
+  @@map("city")
+}
+
+// A watertaxi booking from a start jetty to a destination jetty.
+// (Plain CRUD for now; the write path will later be backed by Emmett.)
+model TaxiBooking {
+  id       String   @id @default(cuid())
+  name     String
+  pax      Int
+  dateTime DateTime
+
+  startLocationId Int
+  startLocation   City @relation("StartLocation", fields: [startLocationId], references: [id])
+
+  destinationId Int
+  destination   City @relation("Destination", fields: [destinationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startLocationId])
+  @@index([destinationId])
+  @@map("taxi_booking")
+}

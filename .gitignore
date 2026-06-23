@@ -1,0 +1,21 @@
+node_modules
+.env
+.env.*
+!.env.example
+
+# build output
+dist
+.output
+.nitro
+.vite
+.tanstack
+
+# prisma generated client
+apps/api/src/generated
+
+# tanstack router codegen
+**/routeTree.gen.ts
+
+# misc
+.DS_Store
+*.log

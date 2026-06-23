@@ -1,0 +1,8 @@
+# Bun configuration for the cqrs-demo monorepo.
+# Workspaces are declared in the root package.json ("workspaces").
+
+[install]
+# Use the hoisted linker (flat node_modules) instead of bun's isolated linker.
+# Required so npm-aliased packages (e.g. TanStack Start's `nitro` -> nitro-nightly)
+# resolve their own real-name self-imports correctly.
+linker = "hoisted"
