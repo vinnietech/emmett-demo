@@ -16,6 +16,9 @@ apps/api/src/generated
 # tanstack router codegen
 **/routeTree.gen.ts
 
+# load-test summaries
+loadtest/results
+
 # misc
 .DS_Store
 *.log
