@@ -11,7 +11,9 @@
     "build": "bun --filter '*' build",
     "typecheck": "tsc --noEmit -p apps/api/tsconfig.json && tsc --noEmit -p apps/admin/tsconfig.json",
     "check": "biome check .",
-    "check:write": "biome check --write ."
+    "check:write": "biome check --write .",
+    "loadtest": "bash loadtest/run.sh",
+    "loadtest:compare": "node loadtest/compare.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.5",

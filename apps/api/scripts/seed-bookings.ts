@@ -25,6 +25,7 @@ async function main() {
 
   for (const f of fakes) {
     const id = randomUUID()
+    const now = new Date().toISOString()
     await handle(eventStore, `taxi_booking:${id}`, (state) =>
       createBooking(
         {
@@ -35,6 +36,7 @@ async function main() {
           startLocationId: f.startLocationId,
           destinationId: f.destinationId,
         },
+        now,
         state,
       ),
     )
